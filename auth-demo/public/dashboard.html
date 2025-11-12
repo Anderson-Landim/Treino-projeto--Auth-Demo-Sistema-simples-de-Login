@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <title>Auth Demo - Dashboard</title>
+  <link rel="stylesheet" />
+  <style>
+    body {
+      margin: 10;
+      overflow: hidden;
+      background: #0f172a;
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    .container {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      margin-bottom: 1rem;
+    }
+
+    #content {
+      font-size: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    #logout {
+      background: #ef4444;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    #logout:hover {
+      background: #dc2626;
+    }
+
+    /* Canvas dos fogos */
+    #fireworksCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fireworksCanvas"></canvas>
+
+  <main class="container">
+    <h1>🎉 Bem-vindo!</h1>
+    <div id="content">Carregando...</div>
+    <button id="logout">Sair</button>
+  </main>
+
+  <script src="dashboard.js"></script>
+  <script>
+    // === FOGOS DE ARTIFÍCIO ===
+    const canvas = document.getElementById('fireworksCanvas');
+    const ctx = canvas.getContext('2d');
+    let fireworks = [];
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function random(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    class Firework {
+      constructor(x, y, targetY) {
+        this.x = x;
+        this.y = y;
+        this.targetY = targetY;
+        this.speed = random(4, 6);
+        this.color = `hsl(${random(0, 360)}, 100%, 60%)`;
+      }
+      update() {
+        this.y -= this.speed;
+        if (this.y <= this.targetY) {
+          this.explode();
+          return true;
+        }
+        return false;
+      }
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 3, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+      }
+      explode() {
+        const count = random(20, 40);
+        for (let i = 0; i < count; i++) {
+          particles.push(new Particle(this.x, this.y, this.color));
+        }
+      }
+    }
+
+    class Particle {
+      constructor(x, y, color) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        this.alpha = 1;
+        this.speed = random(2, 6);
+        this.angle = random(0, 2 * Math.PI);
+      }
+      update() {
+        this.x += Math.cos(this.angle) * this.speed;
+        this.y += Math.sin(this.angle) * this.speed + 0.3; // leve gravidade
+        this.alpha -= 0.015;
+      }
+      draw() {
+        ctx.globalAlpha = this.alpha;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 2, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    function animate() {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      fireworks = fireworks.filter(fw => !fw.update());
+      fireworks.forEach(fw => fw.draw());
+
+      particles = particles.filter(p => p.alpha > 0);
+      particles.forEach(p => {
+        p.update();
+        p.draw();
+      });
+
+      requestAnimationFrame(animate);
+    }
+
+    function startFireworks() {
+      const interval = setInterval(() => {
+        const x = random(100, canvas.width - 100);
+        const targetY = random(100, canvas.height / 2);
+        fireworks.push(new Firework(x, canvas.height, targetY));
+      }, 400);
+
+      // parar depois de alguns segundos
+      setTimeout(() => clearInterval(interval), 6000);
+    }
+
+    animate();
+    startFireworks(); // dispara ao carregar (ou ao concluir login)
+  </script>
+</body>
+</html>
